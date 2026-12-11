@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+mlflow.db
+mlruns/
+mmm_model.pkl
+.ipynb_checkpoints/
