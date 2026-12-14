@@ -1,41 +1,62 @@
 """FastAPI web service for OptiMix.AI budget optimization.
 
-Loads the trained MMM model once at startup and serves:
+Endpoints:
 - GET  /health    -> service status check
 - POST /optimize  -> optimal channel budget allocation for a given budget
 
 Run with: uvicorn app:app --host 0.0.0.0 --port 8000
 Then open http://localhost:8000/docs to try it out.
+
+The trained model and the heavy ML imports (LightweightMMM, JAX, MLflow)
+are loaded lazily on the first /optimize call and then cached, so:
+- /health and input validation work even without mmm_model.pkl, and
+- the test suite / CI can import this module without the ML stack or
+  the model file (which is not committed to git).
+When new data arrives: rerun pipeline.py, replace mmm_model.pkl, and
+restart this service -- no code changes needed.
 """
 
 import pickle
+from pathlib import Path
 
-from fastapi import FastAPI
-from pydantic import BaseModel
-
-# Importing model first applies the LightweightMMM compatibility shims.
-import model  # noqa: F401
-
-from data import load_data, prepare_data
-from optimization import optimize_budget
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
 
 app = FastAPI(title="OptiMix.AI")
 
-# Load data and the trained model once, when the service starts.
-# When new data arrives: rerun pipeline.py, replace mmm_model.pkl,
-# and restart this service -- no code changes needed.
-media_data, extra_features, target, costs = load_data()
-prepared_data = prepare_data(media_data, extra_features, target, costs)
-# utils.load_model() is just pickle.load() through TensorFlow's gfile;
-# loading with pickle directly keeps TensorFlow out of the image.
-with open("mmm_model.pkl", "rb") as _model_file:
-    mmm = pickle.load(_model_file)
-
 PRICES = [0.1, 0.11, 0.12]
+# No hard-coded feasible budget range here: it depends on the current
+# data, prices and optimization horizon (for the present simulated data
+# it is roughly 4.22-6.34, around the historical total of 5.28). The
+# optimizer itself is the source of truth -- if it cannot find a feasible
+# allocation it returns success=False, and /optimize turns that into a
+# 400 below. That way new data or a new model version needs no code edit.
+MODEL_PATH = Path("mmm_model.pkl")
+
+_state = None
+
+
+def _load_state():
+    """Load data, model and optimizer once, on first use."""
+    global _state
+    if _state is None:
+        # Importing model first applies the LightweightMMM shims.
+        import model  # noqa: F401
+        from data import load_data, prepare_data
+        from optimization import optimize_budget
+
+        media_data, extra_features, target, costs = load_data()
+        prepared_data = prepare_data(media_data, extra_features, target, costs)
+        # utils.load_model() is just pickle.load() through TensorFlow's
+        # gfile; loading with pickle directly keeps TensorFlow out.
+        with MODEL_PATH.open("rb") as model_file:
+            mmm = pickle.load(model_file)
+        _state = (mmm, prepared_data, optimize_budget)
+    return _state
 
 
 class OptimizeRequest(BaseModel):
-    budget: float = 5.28
+    budget: float = Field(default=5.28, gt=0)
 
 
 @app.get("/health")
@@ -45,6 +66,14 @@ def health():
 
 @app.post("/optimize")
 def optimize(request: OptimizeRequest):
+    try:
+        mmm, prepared_data, optimize_budget = _load_state()
+    except FileNotFoundError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Model or data file not available on the server: {exc}",
+        ) from exc
+
     solution = optimize_budget(
         model=mmm,
         prepared_data=prepared_data,
@@ -53,9 +82,19 @@ def optimize(request: OptimizeRequest):
     )
     if isinstance(solution, (tuple, list)):
         solution = solution[0]
+    if not bool(getattr(solution, "success", True)):
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "The optimizer could not find a feasible allocation for "
+                f"budget {request.budget} with the current data and model; "
+                "the budget is likely outside the feasible range for this "
+                "optimization horizon."
+            ),
+        )
     allocation = getattr(solution, "x", solution)
     return {
         "budget": request.budget,
         "allocation": [float(value) for value in allocation],
-        "success": bool(getattr(solution, "success", True)),
+        "success": True,
     }
