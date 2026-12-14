@@ -8,12 +8,13 @@ Run with: uvicorn app:app --host 0.0.0.0 --port 8000
 Then open http://localhost:8000/docs to try it out.
 """
 
+import pickle
+
 from fastapi import FastAPI
 from pydantic import BaseModel
 
 # Importing model first applies the LightweightMMM compatibility shims.
 import model  # noqa: F401
-from lightweight_mmm import utils
 
 from data import load_data, prepare_data
 from optimization import optimize_budget
@@ -25,7 +26,10 @@ app = FastAPI(title="OptiMix.AI")
 # and restart this service -- no code changes needed.
 media_data, extra_features, target, costs = load_data()
 prepared_data = prepare_data(media_data, extra_features, target, costs)
-mmm = utils.load_model("mmm_model.pkl")
+# utils.load_model() is just pickle.load() through TensorFlow's gfile;
+# loading with pickle directly keeps TensorFlow out of the image.
+with open("mmm_model.pkl", "rb") as _model_file:
+    mmm = pickle.load(_model_file)
 
 PRICES = [0.1, 0.11, 0.12]
 

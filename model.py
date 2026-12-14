@@ -55,8 +55,31 @@ if not getattr(jnp.reshape, "_lmmm_patched", False):
     _reshape_compat._lmmm_patched = True
     jnp.reshape = _reshape_compat
 
+# LightweightMMM imports tensorflow.io.gfile (in its utils module) only
+# to open the model pickle file. TensorFlow itself is not used for any
+# modelling here, and it is huge, so when it is not installed (e.g. in
+# the slim serving container) register a minimal stand-in whose GFile
+# is just the built-in open(). In environments where TensorFlow is
+# installed, the real library is used unchanged.
+import sys as _sys
+import types as _types
+
+try:
+    import tensorflow  # noqa: F401
+except ImportError:
+    _tf = _types.ModuleType("tensorflow")
+    _tf_io = _types.ModuleType("tensorflow.io")
+    _gfile = _types.ModuleType("tensorflow.io.gfile")
+    _gfile.GFile = open
+    _tf_io.gfile = _gfile
+    _tf.io = _tf_io
+    _sys.modules.setdefault("tensorflow", _tf)
+    _sys.modules.setdefault("tensorflow.io", _tf_io)
+    _sys.modules.setdefault("tensorflow.io.gfile", _gfile)
+
 from lightweight_mmm.lightweight_mmm import LightweightMMM
-from lightweight_mmm import utils
+
+# NOTE: lightweight_mmm.utils is imported lazily inside save_model().
 
 
 def train_model(
@@ -89,6 +112,8 @@ def train_model(
 
 def save_model(model, file_path="mmm_model.pkl"):
     """Save model while temporarily detaching the MCMC object, as in the source."""
+    from lightweight_mmm import utils
+
     mcmc = model._mcmc
     model._mcmc = None
     try:
