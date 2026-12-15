@@ -2,7 +2,12 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
+
+# Default: read-only. Only the publish job below gets packages: write.
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -18,3 +23,55 @@ jobs:
         run: pip install "fastapi==0.167.0" pytest httpx
       - name: Run tests
         run: pytest -v
+
+  # Day 6 upgrade: after tests pass, build the image, smoke-test the
+  # container, then push it to GHCR (GitHub's image registry).
+  # Only runs on push to main -- a pull request gets tests only, so
+  # unreviewed code never publishes an image.
+  build-and-push:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/shanrongzi-dot/optimix
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build image
+        run: |
+          TAG="sha-${GITHUB_SHA::7}"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          docker build \
+            --label "org.opencontainers.image.source=https://github.com/shanrongzi-dot/optimix-ai" \
+            -t "$IMAGE:$TAG" -t "$IMAGE:latest" .
+
+      # Integration smoke test: start the real container and hit /health.
+      # /optimize is NOT tested here on purpose: the image contains code
+      # only (no mmm_model.pkl, no data/), so /optimize correctly returns
+      # 503 until model+data are mounted at deploy time (Day 7 verifies).
+      - name: Smoke test container (/health only)
+        run: |
+          docker run -d --name optimix-smoke -p 8000:8000 "$IMAGE:$TAG"
+          for i in $(seq 1 30); do
+            if curl -fs http://localhost:8000/health; then
+              echo
+              echo "health check passed"
+              docker rm -f optimix-smoke
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "health check failed; container logs:"
+          docker logs optimix-smoke
+          exit 1
+
+      - name: Push image to GHCR
+        run: |
+          docker push "$IMAGE:$TAG"
+          docker push "$IMAGE:latest"

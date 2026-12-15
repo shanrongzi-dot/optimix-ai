@@ -16,6 +16,7 @@ When new data arrives: rerun pipeline.py, replace mmm_model.pkl, and
 restart this service -- no code changes needed.
 """
 
+import os
 import pickle
 from pathlib import Path
 
@@ -31,7 +32,12 @@ PRICES = [0.1, 0.11, 0.12]
 # optimizer itself is the source of truth -- if it cannot find a feasible
 # allocation it returns success=False, and /optimize turns that into a
 # 400 below. That way new data or a new model version needs no code edit.
-MODEL_PATH = Path("mmm_model.pkl")
+# Model/data locations come from the environment so the same image can
+# run locally (defaults below) and on a server, where the model file and
+# data directory are mounted in and MODEL_PATH / DATA_DIR point at them.
+# The image itself contains code only -- no mmm_model.pkl, no data/.
+MODEL_PATH = Path(os.environ.get("MODEL_PATH", "mmm_model.pkl"))
+DATA_DIR = Path(os.environ.get("DATA_DIR", "data"))
 
 _state = None
 
@@ -45,7 +51,7 @@ def _load_state():
         from data import load_data, prepare_data
         from optimization import optimize_budget
 
-        media_data, extra_features, target, costs = load_data()
+        media_data, extra_features, target, costs = load_data(data_dir=DATA_DIR)
         prepared_data = prepare_data(media_data, extra_features, target, costs)
         # utils.load_model() is just pickle.load() through TensorFlow's
         # gfile; loading with pickle directly keeps TensorFlow out.
