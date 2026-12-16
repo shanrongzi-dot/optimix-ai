@@ -38,6 +38,23 @@ PRICES = [0.1, 0.11, 0.12]
 # The image itself contains code only -- no mmm_model.pkl, no data/.
 MODEL_PATH = Path(os.environ.get("MODEL_PATH", "mmm_model.pkl"))
 DATA_DIR = Path(os.environ.get("DATA_DIR", "data"))
+# Optional S3 delivery: when MODEL_S3_BUCKET is set, the model and data
+# files are downloaded from S3 on first use (EC2 IAM role provides the
+# credentials -- no keys in code). Without it, local/mounted files are used.
+MODEL_S3_BUCKET = os.environ.get("MODEL_S3_BUCKET")
+MODEL_S3_PREFIX = os.environ.get("MODEL_S3_PREFIX", "")
+
+
+def _download_from_s3():
+    if not MODEL_S3_BUCKET:
+        return
+    import boto3
+
+    s3 = boto3.client("s3")
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    s3.download_file(MODEL_S3_BUCKET, f"{MODEL_S3_PREFIX}mmm_model.pkl", str(MODEL_PATH))
+    for name in ("mmm_data.csv", "media_costs.csv"):
+        s3.download_file(MODEL_S3_BUCKET, f"{MODEL_S3_PREFIX}{name}", str(DATA_DIR / name))
 
 _state = None
 
@@ -51,6 +68,7 @@ def _load_state():
         from data import load_data, prepare_data
         from optimization import optimize_budget
 
+        _download_from_s3()
         media_data, extra_features, target, costs = load_data(data_dir=DATA_DIR)
         prepared_data = prepare_data(media_data, extra_features, target, costs)
         # utils.load_model() is just pickle.load() through TensorFlow's
