@@ -18,12 +18,34 @@ restart this service -- no code changes needed.
 
 import os
 import pickle
+import time
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
 app = FastAPI(title="OptiMix.AI")
+
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    """Record path/status/latency of every request in Neon app_requests."""
+    start = time.perf_counter()
+    response = await call_next(request)
+    latency_ms = round((time.perf_counter() - start) * 1000, 1)
+    try:
+        import psycopg2
+
+        conn = psycopg2.connect(os.environ["NEON_URL"])
+        with conn, conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO app_requests(path, status, latency_ms) VALUES (%s, %s, %s)",
+                (request.url.path, response.status_code, latency_ms),
+            )
+        conn.close()
+    except Exception:
+        pass  # Monitoring must never break a normal request.
+    return response
 
 PRICES = [0.1, 0.11, 0.12]
 # No hard-coded feasible budget range here: it depends on the current
