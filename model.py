@@ -1,18 +1,19 @@
 """LightweightMMM compatibility setup, model construction, training, and saving."""
 
-import numpy as np
-import pandas as pd
-import matplotlib
-import jax.numpy as jnp
-import numpyro
 import arviz
+import jax.numpy as jnp
+import matplotlib
 import mlflow
+import numpy as np
+import numpyro
+import pandas as pd
 
 # Compatibility shims retained from the source notebook.
 if not hasattr(matplotlib.RcParams, "_get"):
     matplotlib.RcParams._get = lambda self, key: dict.__getitem__(self, key)
 
 if not hasattr(arviz, "r2_score"):
+
     def _r2_score(y_true, y_pred):
         y_true = np.asarray(y_true, dtype=float)
         y_pred = np.asarray(y_pred, dtype=float)
@@ -24,6 +25,7 @@ if not hasattr(arviz, "r2_score"):
             var_e = np.var(y_true - y_pred, axis=1)
         r2 = var_y_est / (var_y_est + var_e)
         return pd.Series([np.mean(r2), np.std(r2)], index=["r2", "r2_std"])
+
     arviz.r2_score = _r2_score
 
 if not hasattr(np, "row_stack"):

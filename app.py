@@ -47,6 +47,7 @@ async def log_requests(request: Request, call_next):
         pass  # Monitoring must never break a normal request.
     return response
 
+
 PRICES = [0.1, 0.11, 0.12]
 # No hard-coded feasible budget range here: it depends on the current
 # data, prices and optimization horizon (for the present simulated data
@@ -74,9 +75,14 @@ def _download_from_s3():
 
     s3 = boto3.client("s3")
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-    s3.download_file(MODEL_S3_BUCKET, f"{MODEL_S3_PREFIX}mmm_model.pkl", str(MODEL_PATH))
+    s3.download_file(
+        MODEL_S3_BUCKET, f"{MODEL_S3_PREFIX}mmm_model.pkl", str(MODEL_PATH)
+    )
     for name in ("mmm_data.csv", "media_costs.csv"):
-        s3.download_file(MODEL_S3_BUCKET, f"{MODEL_S3_PREFIX}{name}", str(DATA_DIR / name))
+        s3.download_file(
+            MODEL_S3_BUCKET, f"{MODEL_S3_PREFIX}{name}", str(DATA_DIR / name)
+        )
+
 
 _state = None
 
@@ -107,8 +113,9 @@ class OptimizeRequest(BaseModel):
 
 @app.get("/health")
 def health():
-    #return {"status": "ok"}
+    # return {"status": "ok"}
     return {"status": "ok", "version": "1.1"}
+
 
 @app.post("/optimize")
 def optimize(request: OptimizeRequest):

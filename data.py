@@ -9,10 +9,9 @@ Expected data shapes:
 
 from pathlib import Path
 
-import pandas as pd
 import jax.numpy as jnp
+import pandas as pd
 from lightweight_mmm import preprocessing
-
 
 DATA_DIR = Path("data")
 DATA_FILE = "mmm_data.csv"

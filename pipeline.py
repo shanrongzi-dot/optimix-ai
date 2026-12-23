@@ -15,8 +15,8 @@ from mlflow.tracking import MlflowClient
 from prefect import flow, task
 
 from data import load_data, prepare_data
-from model import save_model, train_model
 from evaluation import predict_and_evaluate
+from model import save_model, train_model
 from optimization import optimize_budget
 
 mlflow.set_tracking_uri("sqlite:///mlflow.db")

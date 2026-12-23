@@ -4,13 +4,11 @@
 # In[1]:
 
 
-import numpy as np
-import pandas as pd
 import mlflow
 
 from data import load_data, prepare_data
-from model import train_model, save_model
-from evaluation import predict_and_evaluate, print_model_summary
+from evaluation import predict_and_evaluate
+from model import train_model
 from optimization import optimize_budget
 
 print("All modules imported successfully!")
@@ -36,7 +34,7 @@ prepared_data = prepare_data(
     extra_features=extra,
     target=target,
     costs=costs,
-    test_fraction=0.10
+    test_fraction=0.10,
 )
 
 print("Training media:", prepared_data["media_train"].shape)
@@ -51,35 +49,22 @@ print("Testing target:", prepared_data["target_test"].shape)
 
 with mlflow.start_run():
     mmm = train_model(
-        prepared_data,
-        number_warmup=1000,
-        number_samples=1000,
-        number_chains=2
+        prepared_data, number_warmup=1000, number_samples=1000, number_chains=2
     )
 
     print("Model training completed!")
 
-    results = predict_and_evaluate(
-        model=mmm,
-        prepared_data=prepared_data
-    )
+    results = predict_and_evaluate(model=mmm, prepared_data=prepared_data)
 
 
 # In[7]:
 
 
 optimal_budget = optimize_budget(
-    model=mmm,
-    prepared_data=prepared_data,
-    budget=40,
-    prices=[0.1, 0.11, 0.12]
+    model=mmm, prepared_data=prepared_data, budget=5.28, prices=[0.1, 0.11, 0.12]
 )
 
 print("Optimal budget:", optimal_budget)
 
 
 # In[ ]:
-
-
-
-

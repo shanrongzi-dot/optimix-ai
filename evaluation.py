@@ -1,7 +1,7 @@
 """Model prediction and evaluation metrics: R-squared and MAPE."""
 
-import numpy as np
 import mlflow
+import numpy as np
 
 
 def r2_score(y_true, y_pred):
@@ -34,7 +34,9 @@ def mape(y_true, y_pred):
     nonzero = y_true != 0
     if not np.any(nonzero):
         return float("nan")
-    return float(np.mean(np.abs((y_true[nonzero] - y_pred[nonzero]) / y_true[nonzero])) * 100)
+    return float(
+        np.mean(np.abs((y_true[nonzero] - y_pred[nonzero]) / y_true[nonzero])) * 100
+    )
 
 
 def predict_and_evaluate(model, prepared_data):

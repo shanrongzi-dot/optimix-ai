@@ -1,0 +1,6 @@
+[tool.ruff]
+exclude = ["*.ipynb", ".ipynb_checkpoints", "app0*.py", "pipeline0.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E501"]
