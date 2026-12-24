@@ -114,7 +114,7 @@ class OptimizeRequest(BaseModel):
 @app.get("/health")
 def health():
     # return {"status": "ok"}
-    return {"status": "ok", "version": "1.1"}
+    return {"status": "ok", "version": "1.2"}
 
 
 @app.post("/optimize")
