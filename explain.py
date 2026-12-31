@@ -150,7 +150,7 @@ def answer(question, budget, allocation):
     prompt = (
         "你是营销预算顾问。只依据下面 budget 和 allocation 回答用户问题，"
         "不要编造 ROI 或结果里没有的信息；如果结果里没有答案，"
-        "明说「基于当前结果无法回答，需要模型指标」。\n"
+        "明说「基于当前结果无法回答，需要模型指标」。占比最高/最低等可从 allocation 直接看出的，要直接回答并写出渠道名如 channel_3。\n"
         f"budget={budget}, allocation={dict(zip(CHANNELS, allocation))}\n问题={question}"
     )
     return _llm(prompt) or _free_form_template(question, budget, allocation)

@@ -1,0 +1,20 @@
+{"type":"explain","budget":5.28,"allocation":[12.8,15.42,19.2],"checks":["contains:27.0%","contains:40.5%","not_contains:ROI"]}
+{"type":"explain","budget":5.28,"allocation":[10,10,10],"checks":["contains:33.3%","not_contains:ROI"]}
+{"type":"explain","budget":6.0,"allocation":[30,5,5],"checks":["contains:75.0%","not_contains:ROI"]}
+{"type":"explain","budget":4.5,"allocation":[5,25,10],"checks":["contains:62.5%","contains:channel_2"]}
+{"type":"explain","budget":5.0,"allocation":[20,20,5],"checks":["contains:44.4%","contains:11.1%"]}
+{"type":"explain","budget":5.28,"allocation":[8,8,24],"checks":["contains:60.0%"]}
+{"type":"explain","budget":7.0,"allocation":[40,30,30],"checks":["contains:40.0%","contains:30.0%"]}
+{"type":"explain","budget":5.28,"allocation":[12.8,15.42,19.2],"checks":["not_contains:TikTok","not_contains:Facebook","not_contains:ROI"]}
+{"type":"answer","question":"budget 砍半呢","budget":5.28,"allocation":[12.8,15.42,19.2],"checks":["not_contains:ROI"]}
+{"type":"answer","question":"budget 增加10%呢","budget":5.28,"allocation":[12.8,15.42,19.2],"checks":["not_contains:ROI"]}
+{"type":"answer","question":"预算改成 6 呢","budget":5.28,"allocation":[12.8,15.42,19.2],"checks":["not_contains:ROI"]}
+{"type":"answer","question":"budget 翻倍呢","budget":5.28,"allocation":[12.8,15.42,19.2],"checks":["not_contains:ROI"]}
+{"type":"answer","question":"budget 减少20%呢","budget":5.28,"allocation":[12.8,15.42,19.2],"checks":["not_contains:ROI"]}
+{"type":"answer","question":"哪个渠道占比最高","budget":5.28,"allocation":[12.8,15.42,19.2],"checks":["contains:channel_3"]}
+{"type":"answer","question":"今天天气如何","budget":5.28,"allocation":[12.8,15.42,19.2],"checks":["contains:无法回答"]}
+{"type":"answer","question":"为什么 channel_3 的 ROI 高","budget":5.28,"allocation":[12.8,15.42,19.2],"checks":["contains:无法回答"]}
+{"type":"answer","question":"这个产品多少钱","budget":5.28,"allocation":[12.8,15.42,19.2],"checks":["contains:无法回答"]}
+{"type":"explain","budget":0.1,"allocation":[1,1,1],"checks":["contains:33.3%"]}
+{"type":"explain","budget":100,"allocation":[50,30,20],"checks":["contains:50.0%","contains:20.0%"]}
+{"type":"answer","question":"budget 改成 1000 呢","budget":5.28,"allocation":[12.8,15.42,19.2],"checks":["contains:超出"]}
