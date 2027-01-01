@@ -33,6 +33,7 @@ def run_agent(question, budget, allocation):
             "需要新 budget 的分配时调用 optimize 工具，不要自己算数。"
             "对比方案就多次调用。只依据工具结果和当前数字回答，"
             "不要编造 ROI。答不出明说无法回答。"
+            "对比两个 budget 时必须分别调用 optimize 两次再比较，不要直接拒答。"
         ),
     )
     contents = [f"当前 budget={budget}, allocation={allocation}\n问题={question}"]
