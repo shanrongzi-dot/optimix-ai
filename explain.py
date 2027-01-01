@@ -143,15 +143,31 @@ def _free_form_template(question, budget, allocation):
     )
 
 
+def _rag_context(question):
+    try:
+        import sys
+
+        sys.path.insert(0, "rag")
+        from retrieve import retrieve
+
+        hits = retrieve(question, top_k=2)
+        return "\n".join(f"[{path}] {text}" for _, path, text in hits)
+    except Exception:
+        return ""
+
+
 def answer(question, budget, allocation):
     new_budget = parse_new_budget(question, budget)
     if new_budget is not None:
         return _what_if(question, budget, allocation, new_budget)
+    context = _rag_context(question)
     prompt = (
-        "你是营销预算顾问。只依据下面 budget 和 allocation 回答用户问题，"
-        "不要编造 ROI 或结果里没有的信息；如果结果里没有答案，"
-        "明说「基于当前结果无法回答，需要模型指标」。占比最高/最低等可从 allocation 直接看出的，要直接回答并写出渠道名如 channel_3。\n"
-        f"budget={budget}, allocation={dict(zip(CHANNELS, allocation))}\n问题={question}"
+        "你是营销预算顾问。只依据下面 budget、allocation 和文档回答用户问题，"
+        "占比最高/最低等可从 allocation 直接看出的，要直接回答并写出渠道名如 channel_3。"
+        "不要编造 ROI 或结果里没有的信息；如果结果和文档都没有答案，"
+        "明说「基于当前结果无法回答，需要模型指标」。用了文档在末尾标注出处。\n"
+        f"budget={budget}, allocation={dict(zip(CHANNELS, allocation))}\n"
+        f"文档：\n{context}\n问题={question}"
     )
     return _llm(prompt) or _free_form_template(question, budget, allocation)
 
